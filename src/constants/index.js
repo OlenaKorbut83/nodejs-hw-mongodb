@@ -1,1 +1,1 @@
-export const sortList = ['asc', 'desc'];
+export const sortList = ["asc", "desc"];

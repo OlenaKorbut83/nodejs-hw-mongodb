@@ -1,39 +1,21 @@
 import { Router } from 'express';
-import {
-  addContactController,
-  deleteContactController,
-  getContactByIdController,
-  getContactsController,
-  updateContactController,
-} from '../controllers/contacts.js';
+import { createNewContactController, deleteContactControllers, getContactByIdController, getContactsController, updateContactController } from '../controllers/contacts.js';
 import { ctrlWrapper } from '../utils/ctrlWrapper.js';
-
 import { validateBody } from '../utils/validateBody.js';
+import { addContactValid, updateContactValid } from '../validation/contacts.js';
+import { isValidId } from '../middlewares/isValidId.js';
+import { authenticate } from '../middlewares/authenticate.js';
 
-import {
-  addContactSchema,
-  updateContactSchema,
-} from '../validation/contacts.js';
+export const contactRouter = Router();
 
-import { isValideId } from '../middleware/isValideId.js';
+contactRouter.use(authenticate);
 
-export const contactsRouter = Router();
+contactRouter.get('/', ctrlWrapper(getContactsController));
 
-contactsRouter.get('/', ctrlWrapper(getContactsController));
+contactRouter.get('/:contactId', isValidId, ctrlWrapper(getContactByIdController));
 
-contactsRouter.get('/:id', isValideId, ctrlWrapper(getContactByIdController));
+contactRouter.post('/', validateBody(addContactValid), ctrlWrapper(createNewContactController));
 
-contactsRouter.post(
-  '/',
-  validateBody(addContactSchema),
-  ctrlWrapper(addContactController),
-);
+contactRouter.patch('/:contactId', isValidId, validateBody(updateContactValid), ctrlWrapper(updateContactController));
 
-contactsRouter.patch(
-  '/:id',
-  isValideId,
-  validateBody(updateContactSchema),
-  ctrlWrapper(updateContactController),
-);
-
-contactsRouter.delete('/:id', isValideId, ctrlWrapper(deleteContactController));
+contactRouter.delete('/:contactId', isValidId, ctrlWrapper(deleteContactControllers));
