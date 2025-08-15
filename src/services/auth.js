@@ -5,6 +5,15 @@ import SessionCollection from "../db/model/Session.js";
 import {randomBytes} from "node:crypto";
 import { accessTokenLifeTime, refreshTokenLifeTime } from "../constants/auth.js";
 
+import handlebars from 'handlebars';
+import path from 'node:path';
+import fs from 'node:fs/promises';
+import jwt from 'jsonwebtoken';
+import { SMTP, TEMPLATES_DIR } from '../constants/index.js';
+import { getEnvVar } from '../utils/getEnvVar.js';
+import { sendEmail } from '../utils/sendMail.js';
+
+
 const newSession = () => {
     const accessToken = randomBytes(30).toString("base64");
     const refreshToken = randomBytes(30).toString("base64");
@@ -18,6 +27,13 @@ const newSession = () => {
         refreshTokenValidUntil,
     };
 };
+
+const resetPasswordTemplatePath = path.join(
+    TEMPLATES_DIR,
+    'reset-password-email.html',
+  );
+const jwtSecret = getEnvVar("JWT_SECRET");
+const appDomain = getEnvVar("APP_DOMAIN");
 
 export const findSession = query => SessionCollection.findOne(query);
 
@@ -81,4 +97,76 @@ export const refreshUser = async ({ refreshToken, sessionId }) => {
     });
 };
 
-export const logoutUser = sessionId => SessionCollection.deleteOne({_id: sessionId});
+export const logoutUser = sessionId => SessionCollection.deleteOne({ _id: sessionId });
+
+export const sendEmailReset = async (email) => {
+    const user = await UserCollection.findOne({ email });
+    
+    if (!user) {
+        throw createHttpError(404, 'User not found');
+    };
+
+    const resetToken = jwt.sign(
+        {
+        sub: user._id,
+        email,
+        },
+        jwtSecret,
+        {
+        expiresIn: '15m',
+        },
+    );
+
+    const templateSource = (
+        await fs.readFile(resetPasswordTemplatePath)
+    ).toString();
+
+    const template = handlebars.compile(templateSource);
+    const html = template({
+        name: user.name,
+        link: `${appDomain}/reset-password?token=${resetToken}`,
+    });
+
+    try {
+        await sendEmail({
+            from: getEnvVar(SMTP.SMTP_FROM),
+            to: email,
+            subject: 'Reset your password',
+            html,
+    });
+    } catch (er) {
+        throw createHttpError(500, 'Failed to send the email, please try again later.');
+    };
+   
+};
+
+export const resetPassword = async (payload) => {
+  let entries;
+
+  try {
+    entries = jwt.verify(payload.token, jwtSecret);
+  } catch (err) {
+    if (err instanceof Error)
+        throw createHttpError(401, 'Token is expired or invalid');
+        throw err;
+  }
+
+  const user = await UserCollection.findOne({
+    email: entries.email,
+    _id: entries.sub,
+  });
+
+  if (!user) {
+    throw createHttpError(404, 'User not found');
+  }
+
+  const encryptedPassword = await bcrypt.hash(payload.password, 10);
+
+  await UserCollection.updateOne(
+    { _id: user._id },
+    { password: encryptedPassword },
+    );
+    
+    await SessionCollection.deleteOne({ userId: user._id });
+};
+
