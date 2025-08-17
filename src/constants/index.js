@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-export const sortList = ["asc", "desc"];
+export const sortList = ['asc', 'desc'];
 
 export const SMTP = {
   SMTP_HOST: 'SMTP_HOST',
@@ -10,5 +10,7 @@ export const SMTP = {
   SMTP_FROM: 'SMTP_FROM',
 };
 
-export const TEMPLATES_DIR = path.resolve("src", "templates");
-export const TEMPORARY_FILE_DIR = path.resolve("temp");
+export const TEMPLATES_DIR = path.resolve('src', 'templates');
+export const TEMPORARY_FILE_DIR = path.resolve('temp');
+
+export const SWAGGER_PATH = path.resolve('docs', 'swagger.json');

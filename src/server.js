@@ -7,30 +7,33 @@ import { getEnvVar } from './utils/getEnvVar.js';
 import { contactRouter } from './routers/contacts.js';
 import { notFoundHandler } from './middlewares/notFoundHandler.js';
 import { errorHandler } from './middlewares/errorHandler.js';
-import {authRouter} from './routers/auth.js';
+import { authRouter } from './routers/auth.js';
+import { swaggerDocs } from './middlewares/swaggerDocs.js';
 
 export const setupServer = () => {
-    const app = express();
+  const app = express();
 
-    app.use(cors());
-    app.use(cookieParser());
-    app.use(express.json());
-    app.use(pinoHttp());
+  app.use(cors());
+  app.use(cookieParser());
+  app.use(express.json());
+  app.use(pinoHttp());
 
-    app.get('/', (req, res) => {
-        res.json({
-            message: 'Server start successfully'
-        });
+  app.get('/', (req, res) => {
+    res.json({
+      message: 'Server start successfully',
     });
+  });
 
-    app.use('/contacts', contactRouter);
+  app.use('/contacts', contactRouter);
 
-    app.use("/auth", authRouter);
+  app.use('/auth', authRouter);
 
-    app.use(notFoundHandler);
+  app.use('/api-docs', swaggerDocs());
 
-    app.use(errorHandler);
-    
-    const PORT = Number(getEnvVar("PORT"));
-    app.listen(PORT, () => console.log(`Server is running on port ${PORT}`));
+  app.use(notFoundHandler);
+
+  app.use(errorHandler);
+
+  const PORT = Number(getEnvVar('PORT'));
+  app.listen(PORT, () => console.log(`Server is running on port ${PORT}`));
 };
